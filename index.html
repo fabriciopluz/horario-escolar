@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Horário Escolar 2026.1 – ETMB</title>
+  <style>
+    :root {
+      --verde: #00b050;
+      --amarelo: #ffff00;
+      --ciano: #00b0f0;
+      --vermelho: #ff0000;
+      --laranja: #ffc000;
+      --cinza-header: #404040;
+      --bg: #f4f6f9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: #222;
+      padding: 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1rem; font-weight: 700; color: #333; line-height: 1.5; }
+    header h2 { font-size: 0.9rem; font-weight: 600; color: #555; margin-top: 4px; }
+    header .ano { font-size: 1.4rem; font-weight: 800; color: #c00; margin-top: 6px; }
+
+    /* FILTRO */
+    .filtro {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .filtro button {
+      padding: 10px 24px;
+      border: 2px solid #ccc;
+      border-radius: 30px;
+      background: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filtro button:hover { border-color: #555; }
+    .filtro button.ativo-manha  { background: #fff9c4; border-color: #f9a825; color: #5d4037; }
+    .filtro button.ativo-tarde  { background: #ffe0b2; border-color: #ef6c00; color: #4e342e; }
+    .filtro button.ativo-noite  { background: #c5cae9; border-color: #3949ab; color: #1a237e; }
+    .filtro button.ativo-todos  { background: #e8f5e9; border-color: #2e7d32; color: #1b5e20; }
+
+    /* SEÇÃO DE TURNO */
+    .turno-section { display: none; margin-bottom: 32px; }
+    .turno-section.visivel { display: block; }
+
+    .turno-titulo {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 8px 20px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+    .turno-titulo.manha { background: #fff9c4; color: #5d4037; border: 2px solid #f9a825; }
+    .turno-titulo.tarde  { background: #ffe0b2; color: #4e342e; border: 2px solid #ef6c00; }
+    .turno-titulo.noite  { background: #c5cae9; color: #1a237e; border: 2px solid #3949ab; }
+
+    /* TABELA */
+    .table-wrapper { overflow-x: auto; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+      background: #fff;
+    }
+
+    thead th {
+      background: var(--cinza-header);
+      color: #fff;
+      padding: 10px 8px;
+      font-size: 0.82rem;
+      text-align: center;
+      border: 1px solid #555;
+    }
+
+    tbody td {
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      text-align: center;
+      vertical-align: middle;
+      line-height: 1.4;
+    }
+
+    tbody tr:nth-child(even) { background: #f9f9f9; }
+
+    td.horario {
+      font-weight: 700;
+      background: #e8e8e8;
+      white-space: nowrap;
+      font-size: 0.75rem;
+    }
+
+    /* CHIPS DE AULA */
+    .aula {
+      display: inline-block;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-weight: 600;
+      font-size: 0.72rem;
+      margin-bottom: 2px;
+    }
+    .aula.verde    { background: #00b050; color: #fff; }
+    .aula.amarelo  { background: #ffd700; color: #333; }
+    .aula.ciano    { background: #00b0f0; color: #fff; }
+    .aula.vermelho { background: #ff4444; color: #fff; }
+    .aula.laranja  { background: #ffa500; color: #fff; }
+    .aula.roxo     { background: #7b2d8b; color: #fff; }
+    .aula.cinza    { background: #9e9e9e; color: #fff; }
+
+    .coord { color: #1565c0; font-weight: 600; font-size: 0.78rem; }
+    .prof  { font-size: 0.7rem; color: #555; display: block; margin-top: 2px; }
+
+    /* LEGENDA */
+    .legenda {
+      margin-top: 24px;
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .legenda h3 { font-size: 0.9rem; margin-bottom: 10px; color: #333; }
+    .legenda-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .legenda-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+    .legenda-cor {
+      width: 16px; height: 16px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.75rem;
+      color: #999;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 8px; }
+      .filtro button { padding: 8px 16px; font-size: 0.85rem; }
+      thead th, tbody td { font-size: 0.68rem; padding: 4px 4px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>GOVERNO DO ESTADO DO PARÁ · SECRETARIA DE ESTADO DE EDUCAÇÃO<br>
+  REDE DE ESCOLAS DE EDUCAÇÃO TECNOLÓGICA DO PARÁ<br>
+  ESCOLA TÉCNICA ESTADUAL MAGALHÃES BARATA</h1>
+  <div class="ano">2026.1</div>
+</header>
+
+<!-- FILTRO -->
+<div class="filtro">
+  <button onclick="filtrar('todos')" id="btn-todos" class="ativo-todos">📋 Todos</button>
+  <button onclick="filtrar('manha')" id="btn-manha">🌅 Manhã</button>
+  <button onclick="filtrar('tarde')"  id="btn-tarde">☀️ Tarde</button>
+  <button onclick="filtrar('noite')"  id="btn-noite">🌙 Noite</button>
+</div>
+
+<!-- ===================== MANHÃ ===================== -->
+<div class="turno-section visivel" id="turno-manha">
+  <div class="turno-titulo manha">🌅 Turno: Manhã</div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>HORÁRIO</th>
+          <th>SEGUNDA</th>
+          <th>TERÇA</th>
+          <th>QUARTA</th>
+          <th>QUINTA</th>
+          <th>SEXTA</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="horario">7:30 – 8:15</td>
+          <td></td>
+          <td>
+            Informática<br>
+            <span class="aula vermelho">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td></td>
+          <td>
+            Informática<br>
+            <span class="aula verde">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">8:15 – 9:00</td>
+          <td></td>
+          <td>
+            Informática<br>
+            <span class="aula vermelho">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            Informáticas Aplicadas<br>
+            <span class="aula amarelo">Eletrotécnico 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">9:00 – 9:45</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>
+            Informática Aplicada<br>
+            <span class="aula ciano">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">10:00 – 10:45</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>
+            Informática Aplicada<br>
+            <span class="aula amarelo">Seg. Trab. 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">10:45 – 11:30</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">11:30 – 12:15</td>
+          <td></td>
+          <td>
+            Segurança Cibernética<br>
+            <span class="aula ciano">Informática p/ Internet</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td></td>
+          <td>
+            Informática Aplicada<br>
+            <span class="aula verde">Eletrotécnico 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">12:15 – 13:00</td>
+          <td></td>
+          <td>
+            Segurança Cibernética<br>
+            <span class="aula ciano">Informática p/ Internet</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================== TARDE ===================== -->
+<div class="turno-section visivel" id="turno-tarde">
+  <div class="turno-titulo tarde">☀️ Turno: Tarde</div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>HORÁRIO</th>
+          <th>SEGUNDA</th>
+          <th>TERÇA</th>
+          <th>QUARTA</th>
+          <th>QUINTA</th>
+          <th>SEXTA</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="horario">13:30 – 14:15</td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Informática<br>
+            <span class="aula vermelho">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td>
+            Informática (80 e AVA)<br>
+            <span class="aula laranja">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">14:15 – 15:00</td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Informática<br>
+            <span class="aula vermelho">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            <span class="coord">Codernação</span>
+          </td>
+          <td>
+            Informática (80 e AVA)<br>
+            <span class="aula laranja">Eletrotécnico 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">16:00 – 16:45</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">16:00 – 16:45</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">16:00 – 16:45</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">16:00 – 16:45</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">16:00 – 16:45</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">18:00 – 16:45</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Informática p/ Internet</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">16:45 – 17:30</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula amarelo">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Informática p/ Internet</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">17:30 – 18:15</td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula amarelo">Comp. Gráfica 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td>
+            Tec. Emergentes<br>
+            <span class="aula ciano">Informática p/ Internet</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="horario">18:15 – 19:00</td>
+          <td></td>
+          <td></td>
+          <td>
+            <span class="coord">Coordenação</span>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================== NOITE ===================== -->
+<div class="turno-section visivel" id="turno-noite">
+  <div class="turno-titulo noite">🌙 Turno: Noite</div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>HORÁRIO</th>
+          <th>SEGUNDA</th>
+          <th>TERÇA</th>
+          <th>QUARTA</th>
+          <th>QUINTA</th>
+          <th>SEXTA</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="horario">19:00 – 19:45</td>
+          <td></td>
+          <td></td>
+          <td>
+            Informática<br>
+            <span class="aula vermelho">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="horario">19:45 – 20:30</td>
+          <td></td>
+          <td></td>
+          <td>
+            Informática<br>
+            <span class="aula vermelho">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="horario">20:30 – 21:15</td>
+          <td></td>
+          <td></td>
+          <td>
+            Educação Ambiental<br>
+            <span class="aula verde">Informática p/ Internet</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="horario">21:15 – 22:00</td>
+          <td></td>
+          <td></td>
+          <td>
+            Educação Ambiental<br>
+            <span class="aula verde">Informática p/ Internet</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="horario">22:00 – 22:45</td>
+          <td></td>
+          <td></td>
+          <td>
+            Informática<br>
+            <span class="aula vermelho">Informática 2026</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+          <td></td>
+          <td>
+            Educação Ambiental<br>
+            <span class="aula ciano">Informática p/ Internet</span><br>
+            <span class="prof">Prof. Fabríolo</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LEGENDA -->
+<div class="legenda">
+  <h3>🎨 Legenda de Cursos</h3>
+  <div class="legenda-grid">
+    <div class="legenda-item"><div class="legenda-cor" style="background:#ff4444"></div> Informática 2026</div>
+    <div class="legenda-item"><div class="legenda-cor" style="background:#00b050"></div> Eletrotécnico 2026 / Inf. Aplicada</div>
+    <div class="legenda-item"><div class="legenda-cor" style="background:#ffd700"></div> Seg. Trabalho 2026 / Eletrotécnico</div>
+    <div class="legenda-item"><div class="legenda-cor" style="background:#00b0f0"></div> Informática p/ Internet</div>
+    <div class="legenda-item"><div class="legenda-cor" style="background:#ffa500"></div> Comp. Gráfica 2026</div>
+    <div class="legenda-item"><div class="legenda-cor" style="background:#1565c0"></div> Coordenação</div>
+  </div>
+</div>
+
+<footer>
+  Escola Técnica Estadual Magalhães Barata · 2026.1 · Prof. Fabríolo
+</footer>
+
+<script>
+  function filtrar(turno) {
+    const secoes = ['manha', 'tarde', 'noite'];
+    const botoes = {
+      todos:  document.getElementById('btn-todos'),
+      manha:  document.getElementById('btn-manha'),
+      tarde:  document.getElementById('btn-tarde'),
+      noite:  document.getElementById('btn-noite'),
+    };
+
+    // Remove todas as classes ativas
+    Object.values(botoes).forEach(b => b.className = '');
+
+    if (turno === 'todos') {
+      secoes.forEach(s => document.getElementById('turno-' + s).classList.add('visivel'));
+      botoes.todos.className = 'ativo-todos';
+    } else {
+      secoes.forEach(s => {
+        const el = document.getElementById('turno-' + s);
+        el.classList.remove('visivel');
+      });
+      document.getElementById('turno-' + turno).classList.add('visivel');
+      botoes[turno].className = 'ativo-' + turno;
+    }
+  }
+</script>
+
+</body>
+</html>
